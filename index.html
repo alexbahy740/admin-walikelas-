@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrasi Wali Kelas - SMKN 1 Malteng</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: '#003f7f', accent: '#f2c94c' } } }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        
+        /* Scrollbar Halus */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #003f7f; border-radius: 4px; }
+        
+        /* Header Tabel Tetap */
+        .table-sticky th { position: sticky; top: 0; z-index: 10; background: #003f7f; color: white; }
+        
+        /* Animasi Pindah Halaman */
+        .page-section { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Print Mode */
+        @media print { aside, header, .no-print { display: none !important; } }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 h-screen overflow-hidden flex">
+
+    <aside class="w-64 bg-primary text-white flex-col hidden md:flex shadow-xl z-20">
+        <div class="p-4 flex items-center justify-center border-b border-blue-800 bg-white">
+            <img src="https://iili.io/fCKEaTJ.jpg" onerror="this.src='https://via.placeholder.com/150?text=SMKN+1'" class="h-12 object-contain">
+        </div>
+        <nav class="flex-1 py-4 px-2 space-y-2">
+            <button onclick="Nav.to('dashboard')" id="nav-dashboard" class="w-full flex items-center p-3 rounded bg-blue-800 text-accent transition text-left">
+                <i class="fas fa-home w-8 text-center"></i> <span class="font-semibold">Dashboard</span>
+            </button>
+            <button onclick="Nav.to('datasiswa')" id="nav-datasiswa" class="w-full flex items-center p-3 rounded hover:bg-blue-800 transition text-left text-gray-300 hover:text-white">
+                <i class="fas fa-user-graduate w-8 text-center"></i> <span class="font-semibold">Data Siswa</span>
+            </button>
+            <button onclick="Nav.to('ledger')" id="nav-ledger" class="w-full flex items-center p-3 rounded hover:bg-blue-800 transition text-left text-gray-300 hover:text-white">
+                <i class="fas fa-book-open w-8 text-center"></i> <span class="font-semibold">Ledger Nilai</span>
+            </button>
+        </nav>
+        <div class="p-4 border-t border-blue-800 text-center text-xs text-gray-400">
+            &copy; 2025 SMKN 1 Maluku Tengah
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        
+        <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6 z-10 shrink-0">
+            <div class="flex items-center gap-3">
+                <button class="md:hidden text-primary text-xl" onclick="alert('Gunakan Desktop untuk fitur lengkap')"><i class="fas fa-bars"></i></button>
+                <h2 class="text-xl font-bold text-primary" id="pageTitle">Dashboard Wali Kelas</h2>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-sm font-medium text-gray-600 hidden sm:block">Wali Kelas</span>
+                <div class="h-8 w-8 rounded-full bg-accent flex items-center justify-center text-primary font-bold shadow">G</div>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 bg-gray-100 relative">
+            
+            <div id="page-dashboard" class="page-section active">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-primary">
+                        <div class="flex justify-between items-center">
+                            <div><p class="text-gray-500 text-sm">Total Siswa</p><h3 class="text-3xl font-bold text-gray-800" id="stat-total">0</h3></div>
+                            <div class="p-3 bg-blue-100 rounded-full text-primary"><i class="fas fa-users text-xl"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-accent">
+                        <div class="flex justify-between items-center">
+                            <div><p class="text-gray-500 text-sm">Laki-Laki / Perempuan</p><h3 class="text-xl font-bold text-gray-800" id="stat-gender">0 / 0</h3></div>
+                            <div class="p-3 bg-yellow-100 rounded-full text-yellow-600"><i class="fas fa-venus-mars text-xl"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-r from-primary to-blue-800 rounded-lg shadow-lg text-white p-8">
+                    <h1 class="text-2xl md:text-3xl font-bold mb-2">Selamat Datang di Sistem Administrasi</h1>
+                    <p class="opacity-90">SMK Negeri 1 Maluku Tengah</p>
+                </div>
+            </div>
+
+            <div id="page-datasiswa" class="page-section">
+                <div class="bg-white p-4 rounded shadow mb-4 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="flex gap-2">
+                        <button onclick="App.openModal()" class="bg-primary hover:bg-blue-800 text-white px-4 py-2 rounded shadow text-sm flex items-center gap-2"><i class="fas fa-plus"></i> Tambah</button>
+                        <button onclick="document.getElementById('fileImport').click()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded shadow text-sm flex items-center gap-2"><i class="fas fa-file-excel"></i> Import</button>
+                        <input type="file" id="fileImport" class="hidden" accept=".xlsx, .xls" onchange="App.importExcel(this)">
+                    </div>
+                    <div class="w-full md:w-1/3">
+                        <input type="text" id="searchInput" onkeyup="App.renderTable()" placeholder="Cari Nama/NIS..." class="w-full border p-2 rounded focus:ring-2 focus:ring-primary outline-none">
+                    </div>
+                    <button onclick="App.exportData()" class="bg-accent hover:bg-yellow-500 text-primary font-bold px-3 py-2 rounded text-xs">Export Excel</button>
+                </div>
+
+                <div class="bg-white rounded shadow overflow-x-auto">
+                    <table class="w-full text-sm text-left text-gray-500">
+                        <thead class="text-xs text-white uppercase bg-primary">
+                            <tr>
+                                <th class="px-6 py-3">NIS</th>
+                                <th class="px-6 py-3">Nama Lengkap</th>
+                                <th class="px-6 py-3">Kelas</th>
+                                <th class="px-6 py-3">L/P</th>
+                                <th class="px-6 py-3">No. HP</th>
+                                <th class="px-6 py-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="siswaTableBody"></tbody>
+                    </table>
+                </div>
+                <p id="emptyState" class="text-center mt-8 text-gray-400 hidden">Belum ada data siswa.</p>
+            </div>
+
+            <div id="page-ledger" class="page-section">
+                <div class="bg-white p-4 rounded shadow mb-4 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Tingkat</label>
+                        <select id="sel_tingkat" class="w-full border p-2 rounded text-sm" onchange="LedgerApp.updateSubjects()">
+                            <option value="">Pilih Tingkat</option><option value="X">Kelas X</option><option value="XI">Kelas XI</option><option value="XII">Kelas XII</option>
+                        </select>
+                    </div>
+                    <div><label class="block text-xs font-bold text-gray-600 mb-1">Kelas</label><select id="sel_kelas" class="w-full border p-2 rounded text-sm"><option value="">Pilih Kelas</option></select></div>
+                    <div><label class="block text-xs font-bold text-gray-600 mb-1">Mata Pelajaran</label><select id="sel_mapel" class="w-full border p-2 rounded text-sm"><option value="">Pilih Mapel</option></select></div>
+                    <button onclick="LedgerApp.fetchLedger()" class="bg-primary hover:bg-blue-800 text-white font-bold py-2 px-4 rounded shadow text-sm"><i class="fas fa-sync-alt"></i> Muat</button>
+                </div>
+
+                <div id="loader" class="hidden text-center py-10"><i class="fas fa-circle-notch fa-spin text-4xl text-primary"></i><p class="mt-2 text-gray-500 text-sm">Mengambil Data...</p></div>
+                
+                <div id="ledgerContainer" class="hidden flex flex-col h-[500px] bg-white shadow rounded">
+                    <div class="p-2 border-b flex justify-end items-center bg-gray-50">
+                        <button onclick="LedgerApp.download()" class="bg-green-600 text-white px-3 py-1 rounded text-xs hover:bg-green-700"><i class="fas fa-file-excel"></i> Download Ledger</button>
+                    </div>
+                    <div class="overflow-auto flex-1">
+                        <table class="w-full text-sm text-left table-sticky">
+                            <thead id="ledgerHead"></thead>
+                            <tbody id="ledgerBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="studentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg w-full max-w-lg p-6 relative shadow-2xl">
+            <h3 class="text-xl font-bold mb-4 text-primary border-b pb-2" id="modalTitle">Tambah Siswa</h3>
+            <form onsubmit="App.saveStudent(event)" id="studentForm">
+                <input type="hidden" id="editIndex">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="text-xs font-bold">NIS</label><input type="text" id="inp_nis" class="w-full border p-2 rounded" required></div>
+                    <div><label class="text-xs font-bold">Kelas</label><select id="inp_kelas" class="w-full border p-2 rounded" required><option value="">Pilih...</option></select></div>
+                    <div class="col-span-2"><label class="text-xs font-bold">Nama Lengkap</label><input type="text" id="inp_nama" class="w-full border p-2 rounded" required></div>
+                    <div><label class="text-xs font-bold">L/P</label><select id="inp_jk" class="w-full border p-2 rounded"><option value="L">Laki-Laki</option><option value="P">Perempuan</option></select></div>
+                    <div><label class="text-xs font-bold">No. HP</label><input type="text" id="inp_hp" class="w-full border p-2 rounded"></div>
+                </div>
+                <div class="mt-6 flex justify-end gap-2">
+                    <button type="button" onclick="App.closeModal()" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 text-sm">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded hover:bg-blue-800 text-sm">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA KONFIGURASI ---
+        const CONSTANTS = {
+            CLASSES: {
+                'X': ['XMPLB', 'XAKL', 'XPMS', 'XULP', 'XTJKT1', 'XTJKT2', 'XTK1', 'XTK2'],
+                'XI': ['XIMPLB', 'XIAKL', 'XIPMS', 'XIULP', 'XITJKT1', 'XITJKT2', 'XITK'],
+                'XII': ['XIIMPLB', 'XIIAKL', 'XIIPMS', 'XIIULP', 'XIITJKT', 'XIITK']
+            },
+            SUBJECTS: {
+                'X': { Gen: ['Agama', 'Pancasila', 'B.Indo', 'PJOK', 'Sejarah', 'Seni', 'Mulok'], Kej: ['MTK', 'B.Inggris', 'Informatika', 'IPAS', 'Dasar Kejuruan'] },
+                'XI': { Gen: ['Agama', 'Pancasila', 'B.Indo', 'PJOK', 'Sejarah', 'Mulok'], Kej: ['MTK', 'B.Inggris', 'Konsentrasi', 'PKK', 'Pilihan'] },
+                'XII': { Gen: ['Agama', 'Pancasila', 'B.Indo', 'Mulok'], Kej: ['MTK', 'B.Inggris', 'Konsentrasi', 'PKK', 'PKL', 'Pilihan'] }
+            }
+        };
+
+        // --- 2. NAVIGASI (PINDAH HALAMAN) ---
+        const Nav = {
+            to: function(pageId) {
+                document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+                document.getElementById('page-' + pageId).classList.add('active');
+                
+                // Atur Warna Menu Sidebar
+                document.querySelectorAll('aside nav button').forEach(btn => {
+                    btn.classList.remove('bg-blue-800', 'text-accent');
+                    btn.classList.add('text-gray-300', 'hover:text-white');
+                });
+                const activeBtn = document.getElementById('nav-' + pageId);
+                activeBtn.classList.add('bg-blue-800', 'text-accent');
+                activeBtn.classList.remove('text-gray-300');
+
+                const titles = { 'dashboard': 'Dashboard', 'datasiswa': 'Data Siswa', 'ledger': 'Ledger Nilai' };
+                document.getElementById('pageTitle').innerText = titles[pageId];
+            }
+        };
+
+        // --- 3. LOGIKA DATA SISWA ---
+        const App = {
+            KEY: 'smkn1_data_siswa',
+            getData: () => JSON.parse(localStorage.getItem('smkn1_data_siswa') || '[]'),
+            saveData: (d) => localStorage.setItem('smkn1_data_siswa', JSON.stringify(d)),
+
+            init: function() {
+                this.populateClassDropdown();
+                this.renderTable();
+                this.updateStats();
+            },
+
+            populateClassDropdown: function() {
+                const sel = document.getElementById('inp_kelas');
+                sel.innerHTML = '<option value="">Pilih...</option>';
+                [...CONSTANTS.CLASSES.X, ...CONSTANTS.CLASSES.XI, ...CONSTANTS.CLASSES.XII].forEach(c => {
+                    sel.innerHTML += `<option value="${c}">${c}</option>`;
+                });
+            },
+
+            renderTable: function() {
+                const term = document.getElementById('searchInput').value.toLowerCase();
+                const tbody = document.getElementById('siswaTableBody');
+                tbody.innerHTML = '';
+                
+                let data = this.getData();
+                if(term) data = data.filter(s => s.nama.toLowerCase().includes(term) || s.nis.includes(term));
+
+                if(data.length === 0) {
+                    document.getElementById('emptyState').classList.remove('hidden');
+                } else {
+                    document.getElementById('emptyState').classList.add('hidden');
+                    data.forEach(s => {
+                        tbody.innerHTML += `
+                            <tr class="bg-white border-b hover:bg-gray-50">
+                                <td class="px-6 py-4 font-medium">${s.nis}</td>
+                                <td class="px-6 py-4">${s.nama}</td>
+                                <td class="px-6 py-4"><span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">${s.kelas}</span></td>
+                                <td class="px-6 py-4">${s.jk}</td>
+                                <td class="px-6 py-4">${s.hp || '-'}</td>
+                                <td class="px-6 py-4 text-center">
+                                    <button onclick="App.del('${s.nis}')" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+                this.updateStats();
+            },
+
+            updateStats: function() {
+                const data = this.getData();
+                document.getElementById('stat-total').innerText = data.length;
+                const l = data.filter(s => s.jk === 'L').length;
+                const p = data.filter(s => s.jk === 'P').length;
+                document.getElementById('stat-gender').innerText = `${l} / ${p}`;
+            },
+
+            openModal: function() { document.getElementById('studentModal').classList.remove('hidden'); document.getElementById('studentForm').reset(); },
+            closeModal: function() { document.getElementById('studentModal').classList.add('hidden'); },
+            
+            saveStudent: function(e) {
+                e.preventDefault();
+                const nis = document.getElementById('inp_nis').value;
+                let data = this.getData();
+                if(data.some(s => s.nis === nis)) { alert('NIS sudah ada!'); return; }
+                data.push({
+                    nis: nis,
+                    nama: document.getElementById('inp_nama').value,
+                    kelas: document.getElementById('inp_kelas').value,
+                    jk: document.getElementById('inp_jk').value,
+                    hp: document.getElementById('inp_hp').value
+                });
+                this.saveData(data); this.closeModal(); this.renderTable();
+            },
+
+            del: function(nis) {
+                if(confirm('Hapus siswa ini?')) {
+                    this.saveData(this.getData().filter(s => s.nis !== nis));
+                    this.renderTable();
+                }
+            },
+
+            exportData: () => {
+                const ws = XLSX.utils.json_to_sheet(App.getData());
+                const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "DataSiswa");
+                XLSX.writeFile(wb, "Data_Siswa.xlsx");
+            },
+
+            importExcel: (input) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const wb = XLSX.read(e.target.result, {type:'array'});
+                    const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                    let data = App.getData();
+                    let count = 0;
+                    json.forEach(r => {
+                        if(r.NIS && !data.some(s => s.nis == r.NIS)) {
+                            data.push({ nis: String(r.NIS), nama: r.Nama, kelas: r.Kelas||'XMPLB', jk: r.JK||'L', hp: r.HP||'' });
+                            count++;
+                        }
+                    });
+                    App.saveData(data); App.renderTable(); input.value=''; alert(`Berhasil import ${count} siswa.`);
+                };
+                reader.readAsArrayBuffer(input.files[0]);
+            }
+        };
+
+        // --- 4. LOGIKA LEDGER ---
+        const LedgerApp = {
+            updateSubjects: function() {
+                const t = document.getElementById('sel_tingkat').value;
+                const k = document.getElementById('sel_kelas');
+                const m = document.getElementById('sel_mapel');
+                k.innerHTML = '<option value="">Pilih Kelas</option>';
+                m.innerHTML = '<option value="">Pilih Mapel</option>';
+                if(!t) return;
+                CONSTANTS.CLASSES[t].forEach(c => k.innerHTML += `<option value="${c}">${c}</option>`);
+                [...CONSTANTS.SUBJECTS[t].Gen, ...CONSTANTS.SUBJECTS[t].Kej].forEach(s => m.innerHTML += `<option value="${s}">${s}</option>`);
+            },
+
+            fetchLedger: async function() {
+                const k = document.getElementById('sel_kelas').value;
+                const m = document.getElementById('sel_mapel').value;
+                if(!k || !m) { alert('Pilih Kelas & Mapel'); return; }
+
+                document.getElementById('loader').classList.remove('hidden');
+                document.getElementById('ledgerContainer').classList.add('hidden');
+
+                // SIMULASI FETCH (Ganti URL Fetch jika sudah ada Google Sheets CSV Public)
+                await new Promise(r => setTimeout(r, 1200)); 
+                
+                const dummyData = [];
+                for(let i=1; i<=20; i++) {
+                    let n1 = 70 + Math.floor(Math.random()*25);
+                    dummyData.push({ 'NIS': `10${i}`, 'Nama': `Siswa ${i}`, 'Kelas': k, 'Mapel': m, 'Nilai': n1 });
+                }
+                
+                this.render(dummyData);
+                document.getElementById('loader').classList.add('hidden');
+                document.getElementById('ledgerContainer').classList.remove('hidden');
+            },
+
+            render: function(data) {
+                const h = document.getElementById('ledgerHead');
+                const b = document.getElementById('ledgerBody');
+                h.innerHTML = '<tr>' + Object.keys(data[0]).map(k => `<th class="px-6 py-3">${k}</th>`).join('') + '</tr>';
+                b.innerHTML = '';
+                data.forEach((r, i) => {
+                    b.innerHTML += `<tr class="${i%2===0?'bg-white':'bg-gray-50'}">` + 
+                        Object.keys(data[0]).map(k => `<td class="px-6 py-2 border-b">${r[k]}</td>`).join('') + '</tr>';
+                });
+                this.curr = data;
+            },
+
+            download: function() {
+                if(this.curr) XLSX.writeFile(XLSX.utils.book_append_sheet(XLSX.utils.book_new(), XLSX.utils.json_to_sheet(this.curr), "Ledger") || XLSX.utils.book_new(), "Ledger.xlsx");
+            }
+        };
+
+        // --- 5. INITIALIZE ---
+        document.addEventListener('DOMContentLoaded', () => { App.init(); });
+    </script>
+</body>
+</html>
